@@ -4,6 +4,10 @@ Embedding the Stride Game Engine in .NET WPF and AvaloniaUI applications.
 
 The WPF and AvaloniaUI heads use zero-copy GPU texture composition (`D3DImage` / Avalonia `ICompositionGpuInterop`) — no child `HwndHost` / `NativeControlHost`, no airspace issues, no overlay window — in both `--thread=background` and `--thread=ui` modes.
 
+## Screenshot
+
+![Avalonia desktop app](pics/avalonia.png)
+
 ## Project Structure
 
 - `StrideGame.Shared/` (`StrideGame.Shared`): framework-agnostic Stride host code shared by the WPF and Avalonia apps:

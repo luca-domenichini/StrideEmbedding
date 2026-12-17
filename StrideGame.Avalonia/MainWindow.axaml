@@ -20,8 +20,27 @@
                 BorderBrush="#313B4D"
                 BorderThickness="0,0,0,1"
                 DockPanel.Dock="Top">
-                <DockPanel>
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <TextBlock
+                        x:Name="ModeBadgeText"
+                        Grid.Column="0"
+                        Margin="0,0,16,0"
+                        VerticalAlignment="Center"
+                        FontWeight="SemiBold"
+                        Foreground="#6EE7B7"
+                        Text="Mode: Background" />
+                    <TextBlock
+                        x:Name="StatusText"
+                        Grid.Column="1"
+                        Margin="0,0,12,0"
+                        VerticalAlignment="Center"
+                        Foreground="#B6C2D9"
+                        Text="Initializing..."
+                        TextTrimming="CharacterEllipsis" />
+                    <StackPanel
+                        Grid.Column="2"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal">
                         <Button
                             Margin="0,0,8,0"
                             Padding="12,5"
@@ -46,20 +65,7 @@
                             Content="Toggle Spin"
                             Foreground="#E8ECF4" />
                     </StackPanel>
-
-                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
-                        <TextBlock
-                            x:Name="ModeBadgeText"
-                            Margin="0,0,16,0"
-                            FontWeight="SemiBold"
-                            Foreground="#6EE7B7"
-                            Text="Mode: Background" />
-                        <TextBlock
-                            x:Name="StatusText"
-                            Foreground="#B6C2D9"
-                            Text="Initializing..." />
-                    </StackPanel>
-                </DockPanel>
+                </Grid>
             </Border>
 
             <!-- Bottom controls hint -->
