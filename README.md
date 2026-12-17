@@ -1,6 +1,6 @@
 # StrideEmbedding
 
-Embedding the Stride Game Engine in .NET Windows Forms, WPF and AvaloniaUI applications.
+Embedding the Stride Game Engine in .NET WPF and AvaloniaUI applications.
 
 The WPF and AvaloniaUI heads use zero-copy GPU texture composition (`D3DImage` / Avalonia `ICompositionGpuInterop`) — no child `HwndHost` / `NativeControlHost`, no airspace issues, no overlay window — in both `--thread=background` and `--thread=ui` modes.
 
@@ -13,27 +13,26 @@ The WPF and AvaloniaUI heads use zero-copy GPU texture composition (`D3DImage` /
   - `Scene/EntityInfo.cs` — generic metadata for pickable scene entities.
 - `StrideGame.Wpf/`: **D3D11 → D3D9Ex → WPF `D3DImage`** sample (`Controls/StrideD3DImageHost`, `Interop/D3D9ExSurfaceBridge`, `Input/WpfInputSource`).
 - `StrideGame.Avalonia/`: **D3D11 (NT Handle + `IDXGIKeyedMutex`) → Avalonia `ICompositionGpuInterop` / `CompositionDrawingSurface`** sample (`Controls/StrideAvaloniaHost`, `Input/AvaloniaInputSource`), mirroring the WPF sample feature-for-feature.
-- `StrideGame.WinForms/`, `StrideGame.WpfAndWinForms/`, `StrideGame/`: original WinForms embedding PoC (Teapot demo).
 
 ## Running
 
 ### WPF
 
 ```powershell
-# Default: WPF UI thread driven by CompositionTarget.Rendering (unshown GameContextWinforms, isUserManagingRun=true)
+# Default: WPF UI thread driven by CompositionTarget.Rendering
 dotnet run --project StrideGame.Wpf
 
-# Alternative: dedicated background thread using Stride GameContextHeadless (zero visible WinForms HWND)
+# Alternative: dedicated background thread using Stride GameContextHeadless
 dotnet run --project StrideGame.Wpf -- --thread=background
 ```
 
 ### AvaloniaUI Desktop
 
 ```powershell
-# Default: Avalonia UI thread driven by TopLevel.RequestAnimationFrame (unshown GameContextWinforms, isUserManagingRun=true)
+# Default: Avalonia UI thread driven by TopLevel.RequestAnimationFrame
 dotnet run --project StrideGame.Avalonia
 
-# Alternative: dedicated background thread using Stride GameContextHeadless (zero visible WinForms HWND)
+# Alternative: dedicated background thread using Stride GameContextHeadless
 dotnet run --project StrideGame.Avalonia -- --thread=background
 ```
 
@@ -79,4 +78,4 @@ dotnet run --project StrideGame.Wpf -- --smoke-seconds=5 --log=C:\Temp\wpf-poc.l
 4. **Engine shaders without `.sdscene`**:
    - In Stride 4.4, `Stride.Core.Assets.CompilerApp` was renamed to **`Stride.AssetCompiler`** (`IncludeAssets="build;buildTransitive"`), which bundles built-in engine shaders (`ShaderBase`, `StrideForwardShadingEffect`) into `data/` on build.
 5. **UI-thread mode (`isUserManagingRun: true`)**:
-   - `GameWindowHeadless.Run()` always runs a blocking loop and ignores `IsUserManagingRun`. UI-thread mode in both WPF and Avalonia uses an unshown, unparented `GameForm` (not a bare `Control`, because `PointerWinforms` requires `FindForm() != null`) with `GameContextWinforms(..., isUserManagingRun: true)`.
+   - `GameWindowHeadless.Run()` always runs a blocking loop and ignores `IsUserManagingRun`. UI-thread mode in both WPF and Avalonia uses an unshown host context with `isUserManagingRun: true` so the UI framework drives ticking.
