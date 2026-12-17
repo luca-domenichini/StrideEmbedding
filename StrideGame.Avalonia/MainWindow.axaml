@@ -1,0 +1,505 @@
+<Window
+    x:Class="StrideGame.Avalonia.MainWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:StrideGame.Avalonia.Controls"
+    Title="Stride Embedding (Avalonia)"
+    Width="1280"
+    Height="800"
+    Background="#181C24"
+    Foreground="#E8ECF4"
+    WindowStartupLocation="CenterScreen">
+
+    <Grid x:Name="PART_OverlayContainer">
+        <!-- Main shell (mirrors SmartWindow's TabControl inside PART_OverlayContainer) -->
+        <DockPanel>
+            <!-- Top status strip -->
+            <Border
+                Padding="12,8"
+                Background="#202632"
+                BorderBrush="#313B4D"
+                BorderThickness="0,0,0,1"
+                DockPanel.Dock="Top">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button
+                            Margin="0,0,8,0"
+                            Padding="12,5"
+                            Background="#2F6FED"
+                            BorderThickness="0"
+                            Click="OnOpenModalDialogClick"
+                            Content="Inspect Entity (Open Overlay Dialog)"
+                            Foreground="White" />
+                        <Button
+                            Margin="0,0,8,0"
+                            Padding="10,5"
+                            Background="#2E3748"
+                            BorderThickness="0"
+                            Click="OnTogglePauseClick"
+                            Content="Pause / Resume"
+                            Foreground="#E8ECF4" />
+                        <Button
+                            Padding="10,5"
+                            Background="#2E3748"
+                            BorderThickness="0"
+                            Click="OnToggleAnimateClick"
+                            Content="Toggle Spin"
+                            Foreground="#E8ECF4" />
+                    </StackPanel>
+
+                    <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                        <TextBlock
+                            x:Name="ModeBadgeText"
+                            Margin="0,0,16,0"
+                            FontWeight="SemiBold"
+                            Foreground="#6EE7B7"
+                            Text="Mode: Background" />
+                        <TextBlock
+                            x:Name="StatusText"
+                            Foreground="#B6C2D9"
+                            Text="Initializing..." />
+                    </StackPanel>
+                </DockPanel>
+            </Border>
+
+            <!-- Bottom controls hint -->
+            <Border
+                Padding="12,5"
+                Background="#1A202B"
+                BorderBrush="#2C3546"
+                BorderThickness="0,1,0,0"
+                DockPanel.Dock="Bottom">
+                <TextBlock
+                    FontSize="12"
+                    Foreground="#9AA8C2"
+                    Text="Controls: Left-drag = Orbit (LockMousePosition)  |  Middle-drag = Pan  |  Wheel = Zoom  |  WASD/QE + Shift = Fly  |  Click = Select  |  Right-click = Context Menu (Inspect Entity)  |  CLI: --thread=background | --thread=ui" />
+            </Border>
+
+            <TabControl
+                x:Name="MainTabControl"
+                Padding="0"
+                Background="#181C24"
+                BorderThickness="0">
+                <TabItem Header="3D View (GPU Interop)">
+                    <Grid>
+                        <!-- Pure Avalonia GPU Interop Stride host — zero child HWND! -->
+                        <controls:StrideAvaloniaHost x:Name="StrideHost" />
+
+                        <!-- Native Avalonia HUD layered directly over the 3D scene (no separate OverlayWindow!) -->
+                        <Border
+                            Margin="14"
+                            Padding="12,8"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            Background="#B8161B24"
+                            BorderBrush="#44526B"
+                            BorderThickness="1"
+                            CornerRadius="8"
+                            IsHitTestVisible="False">
+                            <StackPanel>
+                                <TextBlock
+                                    FontSize="13"
+                                    FontWeight="SemiBold"
+                                    Foreground="#F1F5F9"
+                                    Text="Native Avalonia HUD (no NativeControlHost / no OverlayWindow)" />
+                                <TextBlock
+                                    x:Name="FpsText"
+                                    Margin="0,4,0,0"
+                                    FontFamily="Consolas"
+                                    FontSize="12"
+                                    Foreground="#6EE7B7"
+                                    Text="FPS: --" />
+                                <TextBlock
+                                    x:Name="ResolutionText"
+                                    FontFamily="Consolas"
+                                    FontSize="12"
+                                    Foreground="#CBD5E1"
+                                    Text="BackBuffer: --" />
+                                <TextBlock
+                                    x:Name="SelectionText"
+                                    FontFamily="Consolas"
+                                    FontSize="12"
+                                    Foreground="#FCD34D"
+                                    Text="Hover: (none) | Selected: (none)" />
+                                <TextBlock
+                                    x:Name="CameraText"
+                                    FontFamily="Consolas"
+                                    FontSize="11"
+                                    Foreground="#94A3B8"
+                                    Text="Camera: --" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Floating Avalonia Settings Card on top-right -->
+                        <Border
+                            Margin="14"
+                            Padding="10,6"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Top"
+                            Background="#C81E2532"
+                            BorderBrush="#44526B"
+                            BorderThickness="1"
+                            CornerRadius="8">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
+                                    Foreground="#A5F3FC"
+                                    Text="Scene active" />
+                                <Button
+                                    Padding="10,4"
+                                    Background="#334155"
+                                    BorderThickness="0"
+                                    Click="OnOpenModalDialogClick"
+                                    Content="Open Dialog Here"
+                                    Foreground="White" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Hovering entity tooltip layered directly over the 3D scene -->
+                        <Canvas
+                            x:Name="TooltipOverlayCanvas"
+                            ZIndex="100"
+                            IsHitTestVisible="False">
+                            <Border
+                                x:Name="EntityTooltipCard"
+                                MinWidth="240"
+                                MaxWidth="310"
+                                Padding="12,9"
+                                Background="#EC151B26"
+                                BorderBrush="#4C5E7A"
+                                BorderThickness="1"
+                                BoxShadow="0 4 16 0 #8C000000"
+                                CornerRadius="8"
+                                IsVisible="False">
+                                <StackPanel>
+                                    <!-- Header: Accent dot + Entity ID + Status pill -->
+                                    <DockPanel LastChildFill="True">
+                                        <Border
+                                            x:Name="TooltipStatusBadge"
+                                            Margin="8,0,0,0"
+                                            Padding="7,2"
+                                            VerticalAlignment="Center"
+                                            Background="#253349"
+                                            CornerRadius="4"
+                                            DockPanel.Dock="Right">
+                                            <TextBlock
+                                                x:Name="TooltipStatusText"
+                                                FontSize="10.5"
+                                                FontWeight="SemiBold"
+                                                Foreground="#93C5FD"
+                                                Text="Idle" />
+                                        </Border>
+
+                                        <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                                            <Ellipse
+                                                x:Name="TooltipAccentDot"
+                                                Width="9"
+                                                Height="9"
+                                                Margin="0,0,7,0"
+                                                VerticalAlignment="Center"
+                                                Fill="#3884E6" />
+                                            <TextBlock
+                                                x:Name="TooltipIdText"
+                                                FontSize="13"
+                                                FontWeight="Bold"
+                                                Foreground="#F8FAFC"
+                                                Text="OBJ-01" />
+                                            <Border
+                                                x:Name="TooltipSelectedBadge"
+                                                Margin="6,0,0,0"
+                                                Padding="5,1"
+                                                VerticalAlignment="Center"
+                                                Background="#1F4D3A"
+                                                BorderBrush="#34D399"
+                                                BorderThickness="1"
+                                                CornerRadius="3"
+                                                IsVisible="False">
+                                                <TextBlock
+                                                    FontSize="9.5"
+                                                    FontWeight="SemiBold"
+                                                    Foreground="#6EE7B7"
+                                                    Text="SEL" />
+                                            </Border>
+                                        </StackPanel>
+                                    </DockPanel>
+
+                                    <Border
+                                        Height="1"
+                                        Margin="0,7,0,7"
+                                        Background="#2C384E" />
+
+                                    <!-- Entity data grid -->
+                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                                        <TextBlock
+                                            Grid.Row="0"
+                                            Grid.Column="0"
+                                            Margin="0,0,10,3"
+                                            FontSize="11.5"
+                                            Foreground="#8EA0BA"
+                                            Text="Kind" />
+                                        <TextBlock
+                                            x:Name="TooltipKindText"
+                                            Grid.Row="0"
+                                            Grid.Column="1"
+                                            Margin="0,0,0,3"
+                                            FontSize="11.5"
+                                            Foreground="#E2E8F0"
+                                            Text="--"
+                                            TextTrimming="CharacterEllipsis" />
+
+                                        <TextBlock
+                                            Grid.Row="1"
+                                            Grid.Column="0"
+                                            Margin="0,0,10,3"
+                                            FontSize="11.5"
+                                            Foreground="#8EA0BA"
+                                            Text="Description" />
+                                        <TextBlock
+                                            x:Name="TooltipDescriptionText"
+                                            Grid.Row="1"
+                                            Grid.Column="1"
+                                            Margin="0,0,0,3"
+                                            FontSize="11.5"
+                                            Foreground="#E2E8F0"
+                                            Text="--"
+                                            TextWrapping="Wrap" />
+
+                                        <TextBlock
+                                            Grid.Row="2"
+                                            Grid.Column="0"
+                                            Margin="0,0,10,3"
+                                            FontSize="11.5"
+                                            Foreground="#8EA0BA"
+                                            Text="Level / Value" />
+                                        <TextBlock
+                                            x:Name="TooltipLevelValueText"
+                                            Grid.Row="2"
+                                            Grid.Column="1"
+                                            Margin="0,0,0,3"
+                                            FontFamily="Consolas"
+                                            FontSize="11.5"
+                                            Foreground="#FCD34D"
+                                            Text="--" />
+
+                                        <TextBlock
+                                            Grid.Row="3"
+                                            Grid.Column="0"
+                                            Margin="0,0,10,3"
+                                            FontSize="11.5"
+                                            Foreground="#8EA0BA"
+                                            Text="Size" />
+                                        <TextBlock
+                                            x:Name="TooltipDimensionsText"
+                                            Grid.Row="3"
+                                            Grid.Column="1"
+                                            Margin="0,0,0,3"
+                                            FontFamily="Consolas"
+                                            FontSize="11.5"
+                                            Foreground="#CBD5E1"
+                                            Text="--" />
+
+                                        <TextBlock
+                                            Grid.Row="4"
+                                            Grid.Column="0"
+                                            Margin="0,0,10,0"
+                                            FontSize="11.5"
+                                            Foreground="#8EA0BA"
+                                            Text="Position" />
+                                        <TextBlock
+                                            x:Name="TooltipCoordsText"
+                                            Grid.Row="4"
+                                            Grid.Column="1"
+                                            FontFamily="Consolas"
+                                            FontSize="11"
+                                            Foreground="#94A3B8"
+                                            Text="--" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Canvas>
+                    </Grid>
+                </TabItem>
+
+                <TabItem Header="Second Tab (Tab Switch Test)">
+                    <StackPanel
+                        MaxWidth="520"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            FontSize="20"
+                            FontWeight="SemiBold"
+                            Foreground="#F1F5F9"
+                            Text="Second Tab — Stride automatically paused while unloaded" />
+                        <TextBlock
+                            Margin="0,10,0,16"
+                            Foreground="#94A3B8"
+                            Text="Switch back to '3D View' to verify seamless resume, DPI/resize sync, and zero stray WinForms windows."
+                            TextWrapping="Wrap" />
+                        <Button
+                            Padding="12,6"
+                            HorizontalAlignment="Left"
+                            Background="#2F6FED"
+                            BorderThickness="0"
+                            Click="OnOpenModalDialogClick"
+                            Content="Open Dialog from Tab 2"
+                            Foreground="White" />
+                    </StackPanel>
+                </TabItem>
+            </TabControl>
+        </DockPanel>
+
+        <!-- In-page Modal Overlay (mirrors WPF WpfDialogOverlayHostPanel at ZIndex 960) -->
+        <Grid
+            x:Name="DialogOverlayLayer"
+            ZIndex="960"
+            Background="#88000000"
+            IsVisible="False">
+            <Canvas x:Name="DialogCanvas">
+                <Border
+                    x:Name="DialogCard"
+                    Canvas.Left="240"
+                    Canvas.Top="130"
+                    Width="680"
+                    Height="420"
+                    Background="#222836"
+                    BorderBrush="#4B5B78"
+                    BorderThickness="1"
+                    BoxShadow="0 6 24 0 #8C000000"
+                    CornerRadius="8">
+                    <Grid RowDefinitions="40,*">
+                        <!-- Draggable Title Bar -->
+                        <Grid
+                            x:Name="DialogTitleBar"
+                            Grid.Row="0"
+                            Background="#1B202C"
+                            Cursor="SizeAll"
+                            PointerCaptureLost="OnDialogTitlePointerCaptureLost"
+                            PointerMoved="OnDialogTitlePointerMoved"
+                            PointerPressed="OnDialogTitlePointerPressed"
+                            PointerReleased="OnDialogTitlePointerReleased">
+                            <DockPanel Margin="14,0,8,0">
+                                <Button
+                                    Width="30"
+                                    Height="28"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Click="OnCloseDialogClick"
+                                    Content="✕"
+                                    Cursor="Arrow"
+                                    DockPanel.Dock="Right"
+                                    Foreground="#CBD5E1" />
+                                <TextBlock
+                                    x:Name="DialogTitleText"
+                                    VerticalAlignment="Center"
+                                    FontSize="14"
+                                    FontWeight="SemiBold"
+                                    Foreground="#F8FAFC"
+                                    IsHitTestVisible="False"
+                                    Text="Inspect Entity (In-Page Overlay over Live 3D)" />
+                            </DockPanel>
+                        </Grid>
+
+                        <!-- SplitView-like body -->
+                        <Grid Grid.Row="1" ColumnDefinitions="180,*">
+                            <!-- Left Command Pane -->
+                            <Border
+                                Grid.Column="0"
+                                Padding="10"
+                                Background="#1C222E"
+                                BorderBrush="#333E54"
+                                BorderThickness="0,0,1,0">
+                                <StackPanel>
+                                    <TextBlock
+                                        Margin="4,0,0,10"
+                                        FontSize="11"
+                                        FontWeight="SemiBold"
+                                        Foreground="#94A3B8"
+                                        Text="ACTIONS" />
+                                    <Button
+                                        Margin="0,0,0,6"
+                                        Padding="10,7"
+                                        HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Left"
+                                        Background="#2F6FED"
+                                        BorderThickness="0"
+                                        Click="OnSaveDialogClick"
+                                        Content="Save"
+                                        Foreground="White" />
+                                    <Button
+                                        Margin="0,0,0,6"
+                                        Padding="10,7"
+                                        HorizontalAlignment="Stretch"
+                                        HorizontalContentAlignment="Left"
+                                        Background="#334155"
+                                        BorderThickness="0"
+                                        Click="OnCloseDialogClick"
+                                        Content="Cancel (Esc)"
+                                        Foreground="#E2E8F0" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Dialog Form Content -->
+                            <StackPanel Grid.Column="1" Margin="18">
+                                <TextBlock
+                                    FontSize="16"
+                                    FontWeight="SemiBold"
+                                    Foreground="#F8FAFC"
+                                    Text="Entity Details" />
+                                <TextBlock
+                                    Margin="0,4,0,16"
+                                    Foreground="#94A3B8"
+                                    Text="Notice the live spinning 3D cube stays visible and animating right behind the semi-transparent backdrop, and you can drag/resize this dialog freely with zero airspace clipping."
+                                    TextWrapping="Wrap" />
+
+                                <TextBlock Foreground="#CBD5E1" Text="Entity ID:" />
+                                <TextBox
+                                    x:Name="EntityIdTextBox"
+                                    Margin="0,4,0,12"
+                                    Padding="8,6"
+                                    Background="#151922"
+                                    BorderBrush="#3D4B63"
+                                    Foreground="White"
+                                    Text="HERO" />
+
+                                <TextBlock Foreground="#CBD5E1" Text="Note:" />
+                                <TextBox
+                                    Height="90"
+                                    Margin="0,4,0,0"
+                                    Padding="8,6"
+                                    AcceptsReturn="True"
+                                    Background="#151922"
+                                    BorderBrush="#3D4B63"
+                                    Foreground="White"
+                                    Text="Type here to verify keyboard input stays in Avalonia and does not move the 3D camera (WASD)."
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- Bottom-right resize grip -->
+                        <Thumb
+                            Grid.Row="1"
+                            Width="16"
+                            Height="16"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Bottom"
+                            Cursor="BottomRightCorner"
+                            DragDelta="OnDialogResizeDragDelta">
+                            <Thumb.Template>
+                                <ControlTemplate TargetType="Thumb">
+                                    <Border Background="Transparent">
+                                        <TextBlock
+                                            HorizontalAlignment="Right"
+                                            VerticalAlignment="Bottom"
+                                            Foreground="#64748B"
+                                            Text="◢" />
+                                    </Border>
+                                </ControlTemplate>
+                            </Thumb.Template>
+                        </Thumb>
+                    </Grid>
+                </Border>
+            </Canvas>
+        </Grid>
+    </Grid>
+</Window>

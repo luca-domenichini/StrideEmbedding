@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <RootNamespace>StrideGame</RootNamespace>
+    <AssemblyName>StrideGame.Shared</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Stride.Engine" Version="4.4.3" />
+    <PackageReference Include="Silk.NET.Direct3D11" Version="2.23.0" />
+  </ItemGroup>
+
+</Project>
